@@ -12,9 +12,10 @@ from pathlib import Path
 from unittest import mock
 
 import httpx2
+from fastapi import FastAPI
 from PIL import Image
 
-from backend.app import create_app
+from backend.app import app as backend_app, create_app
 from backend.config import DEFAULT_GEMINI_MODEL, load_settings, resolve_model_name
 from backend.gemini_service import GeminiService, GeminiServiceError, validate_and_inspect_image
 from backend.schemas import (
@@ -280,6 +281,15 @@ class TestWebAndGeminiIntegration(unittest.TestCase):
             self.assertEqual(ans, "42")
             self.assertEqual(lat, 0.05)
             fake_svc.ask_chart_text.assert_called_once()
+
+    def test_main_exposes_single_fastapi_app_entrypoint(self) -> None:
+        from main import app as main_app
+
+        self.assertIsInstance(main_app, FastAPI)
+        self.assertIs(main_app, backend_app)
+        route_paths = {getattr(r, "path", None) for r in main_app.routes}
+        for expected_path in ("/docs", "/api/analyze", "/api/tasks/generate", "/api/vqa", "/api/evaluate"):
+            self.assertIn(expected_path, route_paths)
 
 
 if __name__ == "__main__":

@@ -1,11 +1,14 @@
-"""CLI entry point for Visual Task Factory."""
+"""CLI and FastAPI ASGI entry point for Visual Task Factory."""
 
 from __future__ import annotations
 
 import argparse
 from typing import Sequence
 
+from backend.app import app as _backend_app
 from vtf.vtf_cli import dispatch
+
+app = _backend_app
 
 
 def main(argv: Sequence[str] | None = None) -> int:
