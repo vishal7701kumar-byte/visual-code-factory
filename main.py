@@ -6,12 +6,13 @@ import argparse
 from typing import Sequence
 
 from backend.app import app as _backend_app
-from vtf.vtf_cli import dispatch
 
 app = _backend_app
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    from vtf.vtf_cli import dispatch
+
     parser = argparse.ArgumentParser(
         prog="main.py",
         description="Visual Task Factory: verified synthetic chart generation & AI evaluation",

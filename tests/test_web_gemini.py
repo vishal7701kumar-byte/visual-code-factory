@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import io
+import json
 import os
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -290,6 +293,60 @@ class TestWebAndGeminiIntegration(unittest.TestCase):
         route_paths = {getattr(r, "path", None) for r in main_app.routes}
         for expected_path in ("/docs", "/api/analyze", "/api/tasks/generate", "/api/vqa", "/api/evaluate"):
             self.assertIn(expected_path, route_paths)
+
+    def test_vercel_readonly_filesystem_and_lazy_matplotlib_import(self) -> None:
+        # Verify importing main:app does NOT load matplotlib/numpy during serverless cold start
+        out = subprocess.check_output(
+            [
+                sys.executable,
+                "-c",
+                "import sys, main; print('matplotlib' in sys.modules, 'numpy' in sys.modules)",
+            ],
+            text=True,
+        ).strip()
+        self.assertEqual(out, "False False")
+
+        # Verify vercel.json & .vercelignore structure
+        vcfg = json.loads(Path("vercel.json").read_text(encoding="utf-8"))
+        self.assertIn("main.py", vcfg.get("functions", {}))
+        vignore = Path(".vercelignore").read_text(encoding="utf-8")
+        self.assertIn(".env", vignore)
+        self.assertIn("venv", vignore)
+
+        # Simulate Vercel read-only /var/task/data filesystem
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            shutil.copytree("frontend", root / "frontend")
+            orig_mkdir = Path.mkdir
+
+            def ro_mkdir(path_self: Path, *args, **kwargs):
+                if path_self == root / "data" or (root / "data") in path_self.parents:
+                    raise OSError(30, "Read-only file system", str(path_self))
+                return orig_mkdir(path_self, *args, **kwargs)
+
+            with mock.patch.dict(os.environ, {"VERCEL": "1"}, clear=False):
+                with mock.patch.object(Path, "mkdir", ro_mkdir):
+                    app = create_app(base_dir=root, service=_FakeGeminiService())
+
+                    async def _smoke() -> None:
+                        async with httpx2.AsyncClient(
+                            transport=httpx2.ASGITransport(app=app),
+                            base_url="http://testserver",
+                        ) as client:
+                            self.assertEqual((await client.get("/")).status_code, 200)
+                            self.assertEqual((await client.get("/docs")).status_code, 200)
+                            h = await client.get("/api/health")
+                            self.assertEqual(h.status_code, 200)
+                            self.assertEqual(h.json()["max_upload_bytes"], 4 * 1024 * 1024)
+                            up = await client.post(
+                                "/api/images/upload",
+                                files={"file": ("chart.png", _make_png_bytes(), "image/png")},
+                            )
+                            self.assertEqual(up.status_code, 200)
+                            an = await client.post("/api/analyze", json={"image_id": up.json()["image_id"]})
+                            self.assertEqual(an.status_code, 200)
+
+                    asyncio.run(_smoke())
 
 
 if __name__ == "__main__":

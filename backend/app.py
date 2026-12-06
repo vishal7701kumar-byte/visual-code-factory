@@ -39,8 +39,8 @@ def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def _configure_logging(root: Path) -> None:
-    """Attach safe console and file logging for vtf.* without exposing secrets."""
+def _configure_logging(runtime_data_dir: Path, is_serverless: bool) -> None:
+    """Attach safe console (and local file) logging for vtf.* without exposing secrets."""
     vtf_logger = logging.getLogger("vtf")
     vtf_logger.setLevel(logging.INFO)
     if vtf_logger.handlers:
@@ -49,11 +49,14 @@ def _configure_logging(root: Path) -> None:
     sh = logging.StreamHandler()
     sh.setFormatter(fmt)
     vtf_logger.addHandler(sh)
-    log_dir = root / "data"
-    log_dir.mkdir(parents=True, exist_ok=True)
-    fh = logging.FileHandler(log_dir / "web_server.log", encoding="utf-8")
-    fh.setFormatter(fmt)
-    vtf_logger.addHandler(fh)
+    if not is_serverless:
+        try:
+            runtime_data_dir.mkdir(parents=True, exist_ok=True)
+            fh = logging.FileHandler(runtime_data_dir / "web_server.log", encoding="utf-8")
+            fh.setFormatter(fmt)
+            vtf_logger.addHandler(fh)
+        except OSError:
+            pass
 
 
 def create_app(
@@ -62,9 +65,9 @@ def create_app(
 ) -> FastAPI:
     """Create and configure the FastAPI app with dependency-injectable service and storage."""
     root = Path(base_dir)
-    _configure_logging(root)
     frontend_dir = root / "frontend"
     settings = load_settings(base_dir=root)
+    _configure_logging(settings.runtime_data_dir, settings.is_serverless)
     storage = WebStorage(settings.upload_dir, settings.history_file)
     gemini = service or GeminiService(base_dir=root)
 
@@ -136,6 +139,7 @@ def create_app(
 
         image_id = uuid.uuid4().hex[:12]
         stored_name = f"{image_id}{info['ext']}"
+        storage.upload_dir.mkdir(parents=True, exist_ok=True)
         (storage.upload_dir / stored_name).write_bytes(raw_bytes)
 
         safe_name = Path(file.filename or f"upload{info['ext']}").name

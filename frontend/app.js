@@ -73,6 +73,9 @@ async function apiJson(url, options = {}, timeoutMs = REQUEST_TIMEOUT_MS) {
     const res = await fetch(url, { ...options, signal: controller.signal });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
+      if (res.status === 413 && !data.detail) {
+        throw new Error("Uploaded image exceeds server request payload limit.");
+      }
       throw new Error(data.detail || `Request failed (${res.status})`);
     }
     return data;
@@ -97,6 +100,14 @@ async function loadHealth(probe = false) {
     const res = await fetch(`/api/health${probe ? "?probe=true" : ""}`);
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.detail || `Health check failed (${res.status})`);
+
+    if (data.max_upload_bytes) {
+      const mb = Math.round(data.max_upload_bytes / (1024 * 1024));
+      const limitSpan = document.querySelector("#dropZone .drop-zone-content span");
+      if (limitSpan) {
+        limitSpan.textContent = `PNG, JPEG, WEBP, GIF, BMP, TIFF \u2022 Max ${mb} MB`;
+      }
+    }
 
     const badge = el("geminiStatusBadge");
     badge.className = "pill";

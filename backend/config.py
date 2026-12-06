@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -63,6 +64,8 @@ class Settings:
     gemini_timeout_seconds: float
     gemini_max_retries: int
     max_upload_bytes: int
+    is_serverless: bool
+    runtime_data_dir: Path
     upload_dir: Path
     history_file: Path
 
@@ -110,9 +113,39 @@ def _safe_int(name: str, default: int, min_val: int = 0) -> int:
         return default
 
 
+def _is_serverless_env() -> bool:
+    return bool(
+        os.environ.get("VERCEL")
+        or os.environ.get("VERCEL_ENV")
+        or os.environ.get("AWS_LAMBDA_FUNCTION_NAME")
+    )
+
+
+def _resolve_runtime_data_dir(base: Path, is_serverless: bool) -> Path:
+    """Use /tmp/vtf_runtime on Vercel/read-only filesystems, else local base/data."""
+    if is_serverless:
+        tmp_dir = Path(tempfile.gettempdir()) / "vtf_runtime"
+        tmp_dir.mkdir(parents=True, exist_ok=True)
+        return tmp_dir
+
+    local_data = base / "data"
+    try:
+        local_data.mkdir(parents=True, exist_ok=True)
+        probe = local_data / ".write_probe"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        return local_data
+    except OSError:
+        tmp_dir = Path(tempfile.gettempdir()) / "vtf_runtime"
+        tmp_dir.mkdir(parents=True, exist_ok=True)
+        return tmp_dir
+
+
 def load_settings(env_file: str | Path | None = None, base_dir: str | Path = ".") -> Settings:
     """Read OS env vars and .env cleanly without mutating process os.environ."""
     base = Path(base_dir)
+    is_serverless = _is_serverless_env()
+    runtime_data_dir = _resolve_runtime_data_dir(base, is_serverless)
     dotenv_path = Path(env_file) if env_file is not None else (base / ".env")
     file_vals: dict[str, str] = {}
     if dotenv_path.exists():
@@ -149,6 +182,8 @@ def load_settings(env_file: str | Path | None = None, base_dir: str | Path = "."
         except ValueError:
             return default
 
+    default_max_upload = (4 * 1024 * 1024) if is_serverless else (10 * 1024 * 1024)
+
     return Settings(
         gemini_api_key=api_key,
         gemini_model=resolved_model,
@@ -157,7 +192,9 @@ def load_settings(env_file: str | Path | None = None, base_dir: str | Path = "."
         model_warnings=tuple(warnings),
         gemini_timeout_seconds=_get_float("GEMINI_TIMEOUT_SECONDS", 45.0, min_val=5.0),
         gemini_max_retries=_get_int("GEMINI_MAX_RETRIES", 3, min_val=0),
-        max_upload_bytes=_get_int("MAX_UPLOAD_BYTES", 10 * 1024 * 1024, min_val=1024),
-        upload_dir=base / "data" / "web_uploads",
-        history_file=base / "data" / "web_history.json",
+        max_upload_bytes=_get_int("MAX_UPLOAD_BYTES", default_max_upload, min_val=1024),
+        is_serverless=is_serverless,
+        runtime_data_dir=runtime_data_dir,
+        upload_dir=runtime_data_dir / "web_uploads",
+        history_file=runtime_data_dir / "web_history.json",
     )
