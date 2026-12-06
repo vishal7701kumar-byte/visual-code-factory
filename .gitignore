@@ -1,0 +1,16 @@
+venv/
+__pycache__/
+*.pyc
+.env
+*.key
+data/images/
+data/ablation_images/
+data/manual/
+data/web_uploads/
+data/web_history.json
+data/web_server.log
+data/tasks.json
+data/ablation.json
+data/dataset.jsonl
+data/results_*.json
+data/report.html

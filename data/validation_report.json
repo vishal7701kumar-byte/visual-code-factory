@@ -1,0 +1,146 @@
+{
+  "main": {
+    "total_tasks": 200,
+    "answer_recompute_match_pct": 100.0,
+    "readability_pass_pct": 100.0,
+    "render_matches_data_pct": 100.0,
+    "pixel_reverification_pct": 100.0,
+    "negative_control_detection_pct": 100.0,
+    "repeatability_pct": 100.0,
+    "counts": {
+      "recompute_ok": 200,
+      "readability_ok": 200,
+      "render_ok": 200,
+      "repeat_render_ok": 200,
+      "pixel_ok": 200,
+      "negative_control_detected": 200,
+      "repeatability_ok": 200
+    },
+    "variation": {
+      "total_tasks": 200,
+      "duplicate_tasks": 0,
+      "unique_images": 200,
+      "unique_questions": 155,
+      "unique_datasets": 200,
+      "distribution": {
+        "chart_type": {
+          "bar": 50,
+          "hbar": 49,
+          "line": 52,
+          "pie": 49
+        },
+        "difficulty": {
+          "easy": 69,
+          "hard": 65,
+          "medium": 66
+        },
+        "question_type": {
+          "compare_yes_no": 12,
+          "count_above_threshold": 17,
+          "difference": 24,
+          "max_category": 24,
+          "min_category": 24,
+          "range_span": 24,
+          "second_max": 24,
+          "sum_of_two": 24,
+          "trend_direction": 3,
+          "value_at": 24
+        }
+      },
+      "normalized_entropy": {
+        "chart_type": 0.9998,
+        "difficulty": 0.9997,
+        "question_type": 0.9652,
+        "cells": 0.994
+      },
+      "covered_cells": 111,
+      "total_possible_cells": 111,
+      "coverage_matrix": {
+        "bar": {
+          "easy": 17,
+          "medium": 17,
+          "hard": 16
+        },
+        "hbar": {
+          "easy": 17,
+          "medium": 16,
+          "hard": 16
+        },
+        "line": {
+          "easy": 18,
+          "medium": 17,
+          "hard": 17
+        },
+        "pie": {
+          "easy": 17,
+          "medium": 16,
+          "hard": 16
+        }
+      }
+    },
+    "failures": []
+  },
+  "ablation": {
+    "total_tasks": 60,
+    "answer_recompute_match_pct": 100.0,
+    "readability_pass_pct": 100.0,
+    "render_matches_data_pct": 100.0,
+    "pixel_reverification_pct": 100.0,
+    "negative_control_detection_pct": 100.0,
+    "repeatability_pct": 100.0,
+    "counts": {
+      "recompute_ok": 60,
+      "readability_ok": 60,
+      "render_ok": 60,
+      "repeat_render_ok": 60,
+      "pixel_ok": 60,
+      "negative_control_detected": 60,
+      "repeatability_ok": 60
+    },
+    "variation": {
+      "total_tasks": 60,
+      "duplicate_tasks": 0,
+      "unique_images": 60,
+      "unique_questions": 12,
+      "unique_datasets": 12,
+      "distribution": {
+        "chart_type": {
+          "bar": 20,
+          "hbar": 20,
+          "line": 20
+        },
+        "difficulty": {
+          "medium": 60
+        },
+        "question_type": {
+          "difference": 5,
+          "max_category": 5,
+          "min_category": 10,
+          "second_max": 15,
+          "sum_of_two": 10,
+          "value_at": 15
+        }
+      },
+      "normalized_entropy": {
+        "chart_type": 1.0,
+        "difficulty": 1.0,
+        "question_type": 0.9513,
+        "cells": 1.0
+      },
+      "covered_cells": 12,
+      "total_possible_cells": 111,
+      "coverage_matrix": {
+        "bar": {
+          "medium": 20
+        },
+        "hbar": {
+          "medium": 20
+        },
+        "line": {
+          "medium": 20
+        }
+      }
+    },
+    "failures": []
+  }
+}

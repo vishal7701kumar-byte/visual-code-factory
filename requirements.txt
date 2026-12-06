@@ -1,0 +1,8 @@
+matplotlib
+numpy
+pillow
+google-genai
+fastapi
+uvicorn
+python-dotenv
+python-multipart

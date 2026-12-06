@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visual Code Factory — Gemini Visual Studio</title>
+  <link rel="stylesheet" href="/static/styles.css?v=2" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">VCF</div>
+        <div>
+          <h1>Visual Code Factory</h1>
+          <p class="subtitle">Gemini Multimodal Studio &amp; Grounded Evaluation Workbench</p>
+        </div>
+      </div>
+      <div class="status-cluster">
+        <span id="benchmarkBadge" class="pill pill-muted">CLI Benchmark: Checking...</span>
+        <span id="geminiStatusBadge" class="pill pill-warn">Gemini: Checking...</span>
+        <button id="testConnBtn" class="btn btn-secondary btn-sm" type="button">Test Gemini Connection</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="globalAlert" class="alert hidden" role="alert">
+      <span id="globalAlertText"></span>
+      <div class="alert-actions">
+        <button id="retryAlertBtn" class="btn btn-secondary btn-sm hidden" type="button">Retry</button>
+        <button id="dismissAlertBtn" class="alert-close" type="button" aria-label="Dismiss alert">&times;</button>
+      </div>
+    </div>
+
+    <div class="workspace-grid">
+      <!-- Left Panel: Upload, Preview & Image Understanding -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>1. Image Input &amp; Understanding</h2>
+          <select id="recentImagesSelect" class="select-sm" aria-label="Recent uploads">
+            <option value="">Recent uploads...</option>
+          </select>
+        </div>
+
+        <label id="dropZone" class="drop-zone" for="imageInput">
+          <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/tiff" hidden />
+          <div class="drop-zone-content">
+            <strong>Drop an image here or click to upload</strong>
+            <span>PNG, JPEG, WEBP, GIF, BMP, TIFF &bull; Max 10 MB</span>
+          </div>
+        </label>
+
+        <div id="previewBox" class="preview-box hidden">
+          <img id="previewImg" alt="Uploaded visual preview" />
+          <div id="imageMeta" class="meta-bar"></div>
+          <div id="qualityHints" class="hints-box hidden"></div>
+        </div>
+
+        <div class="actions-row">
+          <button id="analyzeBtn" class="btn btn-primary" type="button" disabled>
+            Analyze Image &amp; Charts
+          </button>
+          <button id="cancelRequestBtn" class="btn btn-danger btn-sm hidden" type="button">
+            Cancel Request
+          </button>
+        </div>
+
+        <div id="analysisCard" class="subcard hidden">
+          <div class="subcard-title">
+            <span>Image &amp; Chart Understanding</span>
+            <span id="analysisMeta" class="muted-xs"></span>
+          </div>
+          <div id="analysisContent"></div>
+        </div>
+      </section>
+
+      <!-- Right Panel: Task Generation, VQA & Answer Evaluation -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>2. Visual Task Generation, VQA &amp; Scoring</h2>
+        </div>
+
+        <!-- Task Generation -->
+        <div class="subcard">
+          <div class="subcard-title">
+            <span>Generate Grounded Visual Tasks</span>
+          </div>
+          <div class="controls-grid">
+            <label>
+              <span>Count</span>
+              <select id="taskCount">
+                <option value="2">2</option>
+                <option value="4" selected>4</option>
+                <option value="6">6</option>
+                <option value="8">8</option>
+              </select>
+            </label>
+            <label>
+              <span>Difficulty</span>
+              <select id="taskDifficulty">
+                <option value="mixed" selected>Mixed</option>
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+              </select>
+            </label>
+            <label>
+              <span>Focus Category</span>
+              <select id="taskCategory">
+                <option value="">All Categories</option>
+                <option value="object_identification">Object Identification</option>
+                <option value="counting">Counting</option>
+                <option value="spatial_reasoning">Spatial Reasoning</option>
+                <option value="text_recognition">Text Recognition</option>
+                <option value="scene_understanding">Scene Understanding</option>
+                <option value="chart_interpretation">Chart Interpretation</option>
+                <option value="visual_comparison">Visual Comparison</option>
+                <option value="multi_step_reasoning">Multi-step Reasoning</option>
+              </select>
+            </label>
+          </div>
+          <div class="actions-row">
+            <button id="generateTasksBtn" class="btn btn-primary" type="button" disabled>
+              Generate Visual Tasks
+            </button>
+          </div>
+          <div id="tasksList" class="tasks-list"></div>
+        </div>
+
+        <!-- VQA + Evaluation -->
+        <div class="subcard">
+          <div class="subcard-title">
+            <span>Visual Q&amp;A &amp; Answer Evaluation</span>
+          </div>
+          <label class="field">
+            <span>Question</span>
+            <textarea id="questionInput" rows="2" placeholder="Ask a question about the uploaded image or click a generated task above..."></textarea>
+          </label>
+          <div class="actions-row">
+            <button id="askVqaBtn" class="btn btn-secondary" type="button" disabled>
+              Ask Gemini (VQA)
+            </button>
+          </div>
+          <div id="vqaResultBox" class="result-panel hidden"></div>
+
+          <div class="divider"></div>
+
+          <div class="two-col">
+            <label class="field">
+              <span>Expected Answer</span>
+              <input id="expectedInput" type="text" placeholder="Ground-truth or expected answer" />
+            </label>
+            <label class="field">
+              <span>Model / Candidate Response</span>
+              <input id="responseInput" type="text" placeholder="Leave blank to auto-query Gemini, or paste answer" />
+            </label>
+          </div>
+          <div class="actions-row">
+            <button id="evalManualBtn" class="btn btn-primary" type="button" disabled>
+              Evaluate &amp; Score
+            </button>
+            <button id="evalAiBtn" class="btn btn-accent" type="button" disabled>
+              Ask Gemini &amp; Evaluate
+            </button>
+          </div>
+          <div id="evalResultBox" class="result-panel hidden"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom Panel: Evaluation History -->
+    <section class="panel history-panel">
+      <div class="panel-header">
+        <div>
+          <h2>3. Evaluation History</h2>
+          <p id="historyStats" class="muted-xs">Loading history...</p>
+        </div>
+        <div class="actions-row compact">
+          <button id="refreshHistoryBtn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+          <button id="clearHistoryBtn" class="btn btn-danger btn-sm" type="button">Clear All</button>
+        </div>
+      </div>
+      <div id="historyContainer" class="history-list"></div>
+    </section>
+  </main>
+
+  <script src="/static/app.js?v=2"></script>
+</body>
+</html>
